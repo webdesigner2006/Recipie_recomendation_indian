@@ -1,0 +1,111 @@
+import os
+import pandas as pd
+
+def debug_file_structure():
+    """
+    Debug script to find the recipes CSV file and understand the project structure.
+    """
+    print("=== PROJECT STRUCTURE DEBUG ===")
+    
+    # Get current working directory
+    cwd = os.getcwd()
+    print(f"Current working directory: {cwd}")
+    
+    # List contents of current directory
+    print(f"\nContents of current directory:")
+    for item in os.listdir(cwd):
+        item_path = os.path.join(cwd, item)
+        if os.path.isdir(item_path):
+            print(f"  📁 {item}/")
+            # List contents of subdirectories
+            try:
+                sub_contents = os.listdir(item_path)
+                for sub_item in sub_contents[:5]:  # Show first 5 items
+                    print(f"    - {sub_item}")
+                if len(sub_contents) > 5:
+                    print(f"    ... and {len(sub_contents) - 5} more items")
+            except PermissionError:
+                print(f"    (Permission denied)")
+        else:
+            print(f"  📄 {item}")
+    
+    # Look for CSV files recursively
+    print(f"\n=== SEARCHING FOR CSV FILES ===")
+    csv_files = []
+    for root, dirs, files in os.walk(cwd):
+        for file in files:
+            if file.endswith('.csv'):
+                csv_path = os.path.join(root, file)
+                csv_size = os.path.getsize(csv_path)
+                csv_files.append((csv_path, csv_size))
+                print(f"Found CSV: {csv_path} (Size: {csv_size} bytes)")
+    
+    if not csv_files:
+        print("No CSV files found in the project directory!")
+        return
+    
+    # Test loading each CSV file
+    print(f"\n=== TESTING CSV FILES ===")
+    for csv_path, csv_size in csv_files:
+        print(f"\nTesting: {csv_path}")
+        try:
+            if csv_size == 0:
+                print("  ❌ File is empty")
+                continue
+                
+            # Try to read first few rows
+            df = pd.read_csv(csv_path, nrows=5)
+            print(f"  ✅ Successfully loaded {len(df)} sample rows")
+            print(f"  📊 Columns ({len(df.columns)}): {list(df.columns)}")
+            
+            # Check for likely recipe-related columns
+            recipe_indicators = []
+            for col in df.columns:
+                col_lower = col.lower()
+                if any(keyword in col_lower for keyword in ['recipe', 'name', 'title']):
+                    recipe_indicators.append(f"Recipe name: {col}")
+                elif any(keyword in col_lower for keyword in ['ingredient', 'ingredients']):
+                    recipe_indicators.append(f"Ingredients: {col}")
+                elif any(keyword in col_lower for keyword in ['time', 'cook', 'prep', 'duration']):
+                    recipe_indicators.append(f"Time: {col}")
+                elif any(keyword in col_lower for keyword in ['cuisine', 'category', 'type']):
+                    recipe_indicators.append(f"Cuisine: {col}")
+            
+            if recipe_indicators:
+                print(f"  🎯 Likely recipe columns:")
+                for indicator in recipe_indicators:
+                    print(f"    - {indicator}")
+            else:
+                print(f"  ⚠️  No obvious recipe-related columns found")
+                
+            # Show sample data
+            if len(df) > 0:
+                print(f"  📋 Sample data:")
+                for col in df.columns[:3]:  # Show first 3 columns
+                    sample_val = df[col].iloc[0] if not df[col].isna().all() else "N/A"
+                    print(f"    {col}: {str(sample_val)[:50]}...")
+                    
+        except Exception as e:
+            print(f"  ❌ Error loading file: {e}")
+    
+    # Check common recipe file paths
+    print(f"\n=== CHECKING COMMON PATHS ===")
+    common_paths = [
+        "data/recipes.csv",
+        "recipes.csv", 
+        "data/recipe_data.csv",
+        "dataset/recipes.csv",
+        "data/indian_recipes.csv",
+        "recipes/recipes.csv"
+    ]
+    
+    for path in common_paths:
+        full_path = os.path.join(cwd, path)
+        if os.path.exists(full_path):
+            size = os.path.getsize(full_path)
+            print(f"  ✅ Found: {path} ({size} bytes)")
+        else:
+            print(f"  ❌ Not found: {path}")
+
+if __name__ == "__main__":
+    debug_file_structure()

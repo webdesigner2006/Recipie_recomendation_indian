@@ -1,0 +1,8 @@
+pandas
+scikit-learn
+fuzzywuzzy
+python-Levenshtein # Required by fuzzywuzzy for speed
+spacy
+sentence-transformers
+matplotlib
+seaborn
